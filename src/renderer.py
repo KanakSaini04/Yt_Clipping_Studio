@@ -103,12 +103,12 @@ def render_clip(
         next_idx += 1
         fade_out_st = max(broll_start + 0.4, broll_end - 0.35)
         filter_parts.append(
-            f"[{b_idx}:v]scale=760:-2:flags=lanczos,"
+            f"[{b_idx}:v]scale=520:320:force_original_aspect_ratio=decrease:flags=lanczos,"
             f"format=rgba,"
-            f"pad=iw+16:ih+16:8:8:color=white@0.92,"
+            f"pad=iw+12:ih+12:6:6:color=white@0.92,"
             f"fade=t=in:st={broll_start:.2f}:d=0.35:alpha=1,"
             f"fade=t=out:st={fade_out_st:.2f}:d=0.35:alpha=1[bcard];"
-            f"[{vlabel}][bcard]overlay=(W-w)/2:250:enable='between(t,{broll_start:.2f},{broll_end:.2f})'[vwithcard]"
+            f"[{vlabel}][bcard]overlay=(W-w)/2:260:enable='between(t,{broll_start:.2f},{broll_end:.2f})'[vwithcard]"
         )
         vlabel = "vwithcard"
 

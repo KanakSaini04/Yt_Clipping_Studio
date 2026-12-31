@@ -28,7 +28,7 @@ def analyze_crop_plan(
     """Sample frames in [start_sec, end_sec] to decide smart face crop vs blur-bg fallback."""
     r_cfg = cfg.get("reframe", {})
     mode = r_cfg.get("mode", "smart_face")
-    fallback_mode = r_cfg.get("fallback_mode", "blur_bg")
+    fallback_mode = r_cfg.get("fallback_mode", "center_crop")
     out_w = int(cfg.get("output_resolution", {}).get("width", 1080))
     out_h = int(cfg.get("output_resolution", {}).get("height", 1920))
     target_ar = out_w / out_h

@@ -36,7 +36,7 @@
     "mode": "smart_face",
     "smoothing_alpha": 0.12,
     "deadzone_ratio": 0.08,
-    "fallback_mode": "blur_bg"
+    "fallback_mode": "center_crop"
   },
   "captions": {
     "font_name": "Arial Black",

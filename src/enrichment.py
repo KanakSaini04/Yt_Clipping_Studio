@@ -99,51 +99,47 @@ def find_bgm_track(emotion: str) -> Path | None:
 
 
 def extract_visual_queries(clip_text: str, source_title: str, max_queries: int = 2) -> list[str]:
-    """Extract entity/topic phrases from the clip transcript for related image lookup."""
+    """Extract only real multi-word proper nouns (people, places, incidents) for image lookup.
+
+    Intentionally avoids random frequent words like 'upgraded serious' so unrelated
+    stock/Wikimedia photos are never overlaid on top of clips.
+    """
+    banned_words = {
+        "the", "and", "for", "that", "this", "what", "when", "where", "who", "how",
+        "why", "wait", "damn", "yeah", "okay", "bro", "nah", "shit", "hell", "fuck",
+        "watch", "look", "stop", "come", "don", "ain", "just", "very", "really",
+    }
     queries: list[str] = []
-    # 1. Multi-word capitalized proper nouns (e.g. "Vice City", "Pankaj Tripathi", "Silicon Valley")
-    for match in re.findall(r"\b([A-Z][a-z]+(?:\s+[A-Z][a-z]+){1,2})\b", clip_text):
+    # Match genuine multi-word Title Case proper nouns (e.g. "Pankaj Tripathi", "Vice City", "Silicon Valley")
+    for match in re.findall(r"\b([A-Z][a-z]{2,}(?:\s+[A-Z][a-z]{2,}){1,2})\b", clip_text):
         cleaned = match.strip()
-        if len(cleaned) >= 5 and cleaned.lower() not in queries:
+        words = cleaned.lower().split()
+        if any(w in banned_words for w in words):
+            continue
+        if cleaned.lower() not in [q.lower() for q in queries]:
             queries.append(cleaned)
         if len(queries) >= max_queries:
-            return queries
-
-    # 2. Fallback: high-signal nouns from transcript + source title
-    tokens = re.findall(r"\b[a-zA-Z]{5,}\b", clip_text)
-    freq: dict[str, int] = {}
-    for t in tokens:
-        tl = t.lower()
-        if tl in _STOPWORDS:
-            continue
-        freq[tl] = freq.get(tl, 0) + 1
-    top_words = [w for w, _ in sorted(freq.items(), key=lambda kv: kv[1], reverse=True)[:3]]
-    if top_words:
-        q = " ".join(top_words[:2])
-        if q not in queries:
-            queries.append(q)
-    elif source_title:
-        clean_title = re.sub(r"[^a-zA-Z0-9\s]+", " ", source_title).strip()
-        words = [w for w in clean_title.split() if len(w) >= 4][:3]
-        if words:
-            queries.append(" ".join(words))
-    return queries[:max_queries]
+            break
+    return queries
 
 
 def _fetch_wikimedia_image(query: str, out_path: Path) -> Path | None:
-    """Fetch a public/freely licensed related image via Wikimedia Commons API (no key needed)."""
+    """Fetch a freely licensed related image from Wikimedia Commons API (no key needed)."""
     try:
+        q_tokens = [t.lower() for t in re.findall(r"[a-zA-Z]{3,}", query)]
+        if not q_tokens:
+            return None
         params = urllib.parse.urlencode(
             {
                 "action": "query",
                 "format": "json",
                 "generator": "search",
                 "gsrnamespace": "6",  # File namespace
-                "gsrlimit": "5",
-                "gsrsearch": f"{query} filetype:bitmap",
+                "gsrlimit": "8",
+                "gsrsearch": f'"{query}" filetype:bitmap',
                 "prop": "imageinfo",
                 "iiprop": "url|mime|size",
-                "iiurlwidth": "960",
+                "iiurlwidth": "640",
             }
         )
         url = f"https://commons.wikimedia.org/w/api.php?{params}"
@@ -152,6 +148,10 @@ def _fetch_wikimedia_image(query: str, out_path: Path) -> Path | None:
             data = json.loads(resp.read().decode("utf-8"))
         pages = list((data.get("query") or {}).get("pages", {}).values())
         for page in pages:
+            title = str(page.get("title", "")).lower()
+            # Strict relevance check: returned filename must contain ALL words of the entity query
+            if not all(tok in title for tok in q_tokens):
+                continue
             infos = page.get("imageinfo") or []
             if not infos:
                 continue

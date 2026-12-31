@@ -1,0 +1,65 @@
+{
+  "project_name": "Yt_Clipping",
+  "output_resolution": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30
+  },
+  "download": {
+    "max_height": 1080,
+    "format": "bestvideo[height<=1080][ext=mp4]+bestaudio[ext=m4a]/best[height<=1080][ext=mp4]/best"
+  },
+  "whisper": {
+    "model_size": "small",
+    "device": "auto",
+    "compute_type": "int8",
+    "language": null,
+    "beam_size": 5
+  },
+  "clipping": {
+    "min_duration_sec": 22,
+    "max_duration_sec": 58,
+    "target_clips": 3,
+    "padding_before_sec": 0.35,
+    "padding_after_sec": 0.55,
+    "min_gap_between_clips_sec": 10
+  },
+  "scoring": {
+    "mode": "hybrid",
+    "ollama_url": "http://localhost:11434/api/generate",
+    "ollama_model": "llama3.2",
+    "gemini_model": "gemini-2.5-flash"
+  },
+  "reframe": {
+    "mode": "smart_face",
+    "smoothing_alpha": 0.12,
+    "deadzone_ratio": 0.08,
+    "fallback_mode": "blur_bg"
+  },
+  "captions": {
+    "font_name": "Arial Black",
+    "font_size": 76,
+    "words_per_chunk": 3,
+    "primary_color": "&H00FFFFFF",
+    "highlight_color": "&H0000E6FF",
+    "outline_color": "&H00000000",
+    "outline_width": 6,
+    "shadow": 3,
+    "margin_v": 420,
+    "uppercase": true
+  },
+  "hook_banner": {
+    "enabled": true,
+    "duration_sec": 2.8,
+    "font_size": 52
+  },
+  "audio": {
+    "loudness_target_lufs": -14.0,
+    "true_peak_db": -1.5,
+    "loudness_range": 11.0
+  },
+  "defaults": {
+    "hashtags": ["#shorts", "#viral", "#clips", "#trending", "#mustwatch"],
+    "brand_handle": ""
+  }
+}

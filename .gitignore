@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# Generated media & temp caches
+work/
+output/
+*.mp4
+*.mkv
+*.webm
+*.m4a
+*.wav
+*.mp3
+*.srt
+*.ass
+
+# Secrets
+secrets/
+*.json.bak
+client_secret*.json
+token.json
+
+# IDE
+.vscode/
+.idea/

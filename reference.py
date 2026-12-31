@@ -74,6 +74,34 @@ REFERENCES = [
 ]
 
 
+PODCAST_STYLE_REFERENCES = [
+    {
+        "name": "User Podcast Short Reference",
+        "handle": "@shorts/XNpZ8a-YWHE",
+        "url": "https://youtube.com/shorts/XNpZ8a-YWHE",
+        "layout": "Locked podcast Shorts reference URL provided by Kanak.",
+    },
+    {
+        "name": "Luke_Gen (Clean White Podcast)",
+        "handle": "@Luke_Gen",
+        "url": "https://www.youtube.com/@Luke_Gen",
+        "layout": "Full 9:16 vertical close-up speaker + mic crop, crisp bold white captions with thin black shadow/outline in lower-middle.",
+    },
+    {
+        "name": "Raj Shamani Insights (Bold Yellow Podcast)",
+        "handle": "@InsightsbyRajShamani",
+        "url": "https://www.youtube.com/@InsightsbyRajShamani",
+        "layout": "Full 9:16 tight speaker + mic close-up, bold ALL-CAPS yellow captions with thick black outline above bottom Shorts UI.",
+    },
+    {
+        "name": "Figuring Out With Raj (Black-Bar Hook Headline)",
+        "handle": "@FiguringoutWithraj-b5l",
+        "url": "https://www.youtube.com/@FiguringoutWithraj-b5l",
+        "layout": "Black top/bottom bars around 4:3 speaker close-up, static 2-line italic hook headline at top (green line 1 + white line 2), bold glowing green ALL-CAPS captions at bottom of frame.",
+    },
+]
+
+
 def print_references(niche: str | None = None) -> None:
     items = REFERENCES if not niche else [r for r in REFERENCES if r["niche"] == niche]
     if not items:
@@ -89,6 +117,13 @@ def print_references(niche: str | None = None) -> None:
         print("   Apply in Yt_Clipping:")
         for line in r["apply_to_our_pipeline"]:
             print(f"     - {line}")
+
+    if niche in (None, "podcast"):
+        print("\n=== Podcast Shorts Visual Style References ===")
+        for p in PODCAST_STYLE_REFERENCES:
+            print(f"  - {p['name']} ({p['handle']})")
+            print(f"    URL: {p['url']}")
+            print(f"    Style: {p['layout']}")
 
 
 def main() -> int:

@@ -1,4 +1,4 @@
-"""Smart 9:16 vertical reframing using OpenCV face detection with damped tracking."""
+"""Smart 9:16 vertical reframing using OpenCV face detection with damped tracking & safe fallback."""
 
 from __future__ import annotations
 
@@ -8,9 +8,15 @@ from typing import Any
 import cv2
 
 
-def _load_face_cascade() -> cv2.CascadeClassifier:
-    cascade_path = str(Path(cv2.data.haarcascades) / "haarcascade_frontalface_default.xml")
-    return cv2.CascadeClassifier(cascade_path)
+def _load_face_cascade():
+    if not hasattr(cv2, "CascadeClassifier"):
+        return None
+    try:
+        cascade_path = str(Path(cv2.data.haarcascades) / "haarcascade_frontalface_default.xml")
+        clf = cv2.CascadeClassifier(cascade_path)
+        return clf if not clf.empty() else None
+    except Exception:
+        return None
 
 
 def analyze_crop_plan(
@@ -59,7 +65,7 @@ def analyze_crop_plan(
     if mode != "smart_face":
         cap.release()
         return {
-            "strategy": "center_crop",
+            "strategy": mode if mode in ("center_crop", "blur_bg") else fallback_mode,
             "crop_x": (src_w - crop_w) // 2,
             "crop_w": crop_w,
             "crop_h": src_h,
@@ -68,8 +74,19 @@ def analyze_crop_plan(
         }
 
     cascade = _load_face_cascade()
+    if cascade is None:
+        cap.release()
+        print(f"[reframer] OpenCV CascadeClassifier unavailable -> using {fallback_mode}.")
+        return {
+            "strategy": fallback_mode,
+            "crop_x": (src_w - crop_w) // 2,
+            "crop_w": crop_w,
+            "crop_h": src_h,
+            "src_w": src_w,
+            "src_h": src_h,
+        }
+
     duration = max(0.5, end_sec - start_sec)
-    # Sample ~1.5 frames/sec (capped at 45 samples for speed)
     n_samples = min(45, max(8, int(duration * 1.5)))
     sample_times = [start_sec + (duration * i / max(1, n_samples - 1)) for i in range(n_samples)]
 
@@ -80,7 +97,6 @@ def analyze_crop_plan(
         ok, frame = cap.read()
         if not ok or frame is None:
             continue
-        # Downscale for faster detection
         scale = 640.0 / src_w if src_w > 640 else 1.0
         small = cv2.resize(frame, (int(src_w * scale), int(src_h * scale)))
         gray = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)
@@ -89,7 +105,6 @@ def analyze_crop_plan(
             fx, _, fw, _ = faces[0]
             face_centers_x.append((fx + fw / 2.0) / scale)
         elif len(faces) >= 2:
-            # Pick largest face, track multi-face rate
             multi_face_hits += 1
             faces_sorted = sorted(faces, key=lambda b: b[2] * b[3], reverse=True)
             fx, _, fw, _ = faces_sorted[0]
@@ -98,7 +113,6 @@ def analyze_crop_plan(
     cap.release()
 
     hit_ratio = len(face_centers_x) / max(1, len(sample_times))
-    # If very few faces detected (gaming, screen share, wide landscape) or mostly multi-speaker wide shots:
     if hit_ratio < 0.25:
         return {
             "strategy": fallback_mode,
@@ -110,10 +124,8 @@ def analyze_crop_plan(
             "face_hit_ratio": round(hit_ratio, 2),
         }
 
-    # Robust median center X so one stray false positive never drags the crop off-subject
     face_centers_x.sort()
     median_x = face_centers_x[len(face_centers_x) // 2]
-    # Also ensure tight crop isn't awkward during wide multi-face moments
     if (multi_face_hits / max(1, len(sample_times))) > 0.55 and fallback_mode == "blur_bg":
         return {
             "strategy": "blur_bg",

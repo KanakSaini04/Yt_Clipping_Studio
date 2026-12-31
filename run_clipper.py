@@ -16,6 +16,7 @@ from pathlib import Path
 from src.captions import generate_captions
 from src.config import OUTPUT_DIR, ensure_dirs, load_config
 from src.downloader import download_source
+from src.enrichment import enrich_clip
 from src.hook_scorer import select_viral_clips
 from src.metadata import generate_metadata_bundle
 from src.reframer import analyze_crop_plan
@@ -74,11 +75,17 @@ def process_url(url: str, cfg: dict, force: bool = False) -> Path | None:
         if cfg["reframe"]["mode"] == "blur_bg":
             crop_plan["strategy"] = "blur_bg"
         srt_path, ass_path = generate_captions(transcript, clip, clip_dir, cfg)
+        enrichment = enrich_clip(clip, source_meta, job_dir, cfg)
+        broll_info = f", b-roll: {enrichment['broll'][0]['query']}" if enrichment.get("broll") else ""
+        bgm_info = f", bgm: {Path(enrichment['bgm_path']).name}" if enrichment.get("bgm_path") else ""
 
         out_mp4 = clip_dir / f"clip_{idx:02d}.mp4"
-        print(f"[5/5] Rendering {out_mp4.name} ({crop_plan['strategy']})...")
-        render_clip(video_path, clip, crop_plan, ass_path, out_mp4, cfg)
+        print(f"[5/5] Rendering {out_mp4.name} ({crop_plan['strategy']}, mood: {enrichment['emotion']}{bgm_info}{broll_info})...")
+        render_clip(video_path, clip, crop_plan, ass_path, out_mp4, cfg, enrichment=enrichment)
         meta = generate_metadata_bundle(clip, idx, source_meta, clip_dir, out_mp4, srt_path, cfg)
+        meta["emotion"] = enrichment["emotion"]
+        meta["broll_used"] = [b["query"] for b in enrichment.get("broll", [])]
+        meta["bgm_used"] = str(enrichment["bgm_path"]) if enrichment.get("bgm_path") else None
         summary.append(meta)
 
     (batch_dir / "batch_summary.json").write_text(

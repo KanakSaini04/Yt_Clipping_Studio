@@ -7,7 +7,9 @@
   },
   "download": {
     "max_height": 1080,
-    "format": "bestvideo[height<=1080][ext=mp4]+bestaudio[ext=m4a]/best[height<=1080][ext=mp4]/best"
+    "format": "bestvideo[height<=1080][ext=mp4]+bestaudio[ext=m4a]/best[height<=1080][ext=mp4]/best",
+    "cookies_file": "secrets/cookies.txt",
+    "cookies_from_browser": ""
   },
   "whisper": {
     "model_size": "small",
@@ -61,5 +63,37 @@
   "defaults": {
     "hashtags": ["#shorts", "#viral", "#clips", "#trending", "#mustwatch"],
     "brand_handle": ""
+  },
+  "podcast_style": {
+    "reference_url": "https://youtube.com/shorts/XNpZ8a-YWHE",
+    "style_preset": "clean_full_vertical_podcast",
+    "framing": "full_9x16_speaker_closeup",
+    "caption_modes": {
+      "luke_gen": {
+        "primary_color": "&H00FFFFFF",
+        "outline_color": "&H00000000",
+        "uppercase": false
+      },
+      "raj_shamani_insights": {
+        "primary_color": "&H0000E6FF",
+        "outline_color": "&H00000000",
+        "uppercase": true
+      },
+      "figuring_out_black_bar": {
+        "letterbox_bars": true,
+        "top_hook_line1_color": "&H0066FF33",
+        "top_hook_line2_color": "&H00FFFFFF",
+        "caption_color": "&H0066FF33",
+        "uppercase": true
+      }
+    }
+  },
+  "enrichment": {
+    "enabled": true,
+    "emotion_fx": true,
+    "bgm_enabled": true,
+    "bgm_volume": 0.10,
+    "auto_fetch_images": true,
+    "broll_duration_sec": 3.5
   }
 }

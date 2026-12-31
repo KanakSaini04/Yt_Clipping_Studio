@@ -17,6 +17,19 @@ def _slugify(value: str, max_len: int = 48) -> str:
     return cleaned[:max_len] or "video"
 
 
+def _cookie_args(dl_cfg: dict[str, Any]) -> list[str]:
+    """Optional yt-dlp cookie args for age-restricted YouTube videos."""
+    cookies_file = str(dl_cfg.get("cookies_file") or "").strip()
+    if cookies_file:
+        p = Path(cookies_file)
+        if p.exists():
+            return ["--cookies", str(p)]
+    browser = str(dl_cfg.get("cookies_from_browser") or "").strip()
+    if browser:
+        return ["--cookies-from-browser", browser]
+    return []
+
+
 def download_source(url: str, cfg: dict[str, Any], force: bool = False) -> dict[str, Any]:
     """Download video and metadata JSON for a URL into work/<video_id>/."""
     dl_cfg = cfg.get("download", {})
@@ -24,6 +37,7 @@ def download_source(url: str, cfg: dict[str, Any], force: bool = False) -> dict[
         "format",
         "bestvideo[height<=1080][ext=mp4]+bestaudio[ext=m4a]/best[height<=1080][ext=mp4]/best",
     )
+    cookie_args = _cookie_args(dl_cfg)
 
     # Probe metadata first so we can reuse cached downloads cleanly
     probe_cmd = [
@@ -31,6 +45,7 @@ def download_source(url: str, cfg: dict[str, Any], force: bool = False) -> dict[
         "-m",
         "yt_dlp",
         "--no-playlist",
+        *cookie_args,
         "--dump-single-json",
         "--skip-download",
         url,
@@ -59,6 +74,7 @@ def download_source(url: str, cfg: dict[str, Any], force: bool = False) -> dict[
         "-m",
         "yt_dlp",
         "--no-playlist",
+        *cookie_args,
         "-f",
         fmt,
         "--merge-output-format",

@@ -32,6 +32,11 @@ def main(argv: list[str] | None = None) -> int:
     bak_p = sub.add_parser("backup", help="Create verified atomic SQLite backup")
     bak_p.add_argument("--dest", default=str(PROJECT_ROOT / "work" / "backups" / "clipping_factory_backup.db"))
 
+    sub.add_parser("pair", help="Generate a single-use 5-minute pairing code for the monitoring API")
+    srv_p = sub.add_parser("serve", help="Run loopback-only monitoring API server")
+    srv_p.add_argument("--host", default="127.0.0.1")
+    srv_p.add_argument("--port", type=int, default=8788)
+
     args = parser.parse_args(argv)
     db = Database(args.db)
 
@@ -109,6 +114,21 @@ def main(argv: list[str] | None = None) -> int:
         dest = db.backup_to(args.dest)
         backup_ok = Database(dest).integrity_check()
         print(json.dumps({"backup_path": str(dest), "integrity_ok": backup_ok}, indent=2))
+        return 0
+
+    if args.command == "pair":
+        from .server import create_pairing_code
+
+        db.initialize()
+        print(json.dumps(create_pairing_code(db), indent=2))
+        return 0
+
+    if args.command == "serve":
+        from .server import serve_forever
+
+        db.initialize()
+        seed_platform_registry(db)
+        serve_forever(db, host=args.host, port=args.port)
         return 0
 
     return 1

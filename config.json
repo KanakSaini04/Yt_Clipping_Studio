@@ -36,7 +36,7 @@
   "scoring": {
     "mode": "hybrid",
     "ollama_url": "http://localhost:11434/api/generate",
-    "ollama_model": "llama3.2",
+    "ollama_model": "phi4-mini:3.8b",
     "gemini_model": "gemini-2.5-flash"
   },
   "reframe": {

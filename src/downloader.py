@@ -30,6 +30,11 @@ def _cookie_args(dl_cfg: dict[str, Any]) -> list[str]:
     return []
 
 
+def _extract_yt_id(url: str) -> str | None:
+    m = re.search(r"(?:[?&]v=|youtu\.be/|youtube\.com/shorts/|youtube\.com/live/)([A-Za-z0-9_-]{11})", url)
+    return m.group(1) if m else None
+
+
 def download_source(url: str, cfg: dict[str, Any], force: bool = False) -> dict[str, Any]:
     """Download video and metadata JSON for a URL into work/<video_id>/."""
     dl_cfg = cfg.get("download", {})
@@ -38,6 +43,21 @@ def download_source(url: str, cfg: dict[str, Any], force: bool = False) -> dict[
         "bestvideo[height<=1080][ext=mp4]+bestaudio[ext=m4a]/best[height<=1080][ext=mp4]/best",
     )
     cookie_args = _cookie_args(dl_cfg)
+
+    # Fast offline cache hit BEFORE calling yt-dlp (avoids YouTube bot checks on cached videos)
+    if not force:
+        yt_id = _extract_yt_id(url)
+        if yt_id:
+            cached_dir = WORK_DIR / _slugify(f"Youtube_{yt_id}")
+            cached_meta = cached_dir / "source_info.json"
+            cached_video = cached_dir / "source.mp4"
+            if cached_video.exists() and cached_meta.exists():
+                with cached_meta.open("r", encoding="utf-8") as f:
+                    cached = json.load(f)
+                cached["video_path"] = str(cached_video)
+                cached["job_dir"] = str(cached_dir)
+                print("      Using cached source (offline, skipped yt-dlp).")
+                return cached
 
     # Probe metadata first so we can reuse cached downloads cleanly
     probe_cmd = [
@@ -74,6 +94,12 @@ def download_source(url: str, cfg: dict[str, Any], force: bool = False) -> dict[
         "-m",
         "yt_dlp",
         "--no-playlist",
+        "--retries",
+        "5",
+        "--fragment-retries",
+        "5",
+        "--fixup",
+        "warn",
         *cookie_args,
         "-f",
         fmt,

@@ -36,7 +36,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--clips", type=int, default=None, help="Number of viral clips per video (default from config.json)")
     parser.add_argument("--model", type=str, default=None, help="Whisper model size: tiny, base, small, medium")
     parser.add_argument("--scoring", choices=["local", "hybrid", "llm"], default=None, help="Hook scoring mode")
-    parser.add_argument("--reframe", choices=["smart_face", "center_crop", "blur_bg"], default=None, help="9:16 reframing mode")
+    parser.add_argument("--reframe", choices=["smart_face", "center_crop", "blur_bg"], default=None, help="Reframing mode")
+    parser.add_argument("--ratio", choices=["9:16", "4:5", "1:1", "16:9"], default=None, help="Output aspect ratio (default from config.json)")
+    parser.add_argument("--4k", dest="upscale_4k", action="store_true", help="Enable smart 4K upscaling (denoise + lanczos + unsharp)")
     parser.add_argument("--no-banner", action="store_true", help="Disable top hook banner in first 2.8s")
     parser.add_argument("--force", action="store_true", help="Re-download and re-transcribe ignoring caches")
     return parser.parse_args()
@@ -111,6 +113,26 @@ def main() -> int:
         cfg["reframe"]["mode"] = args.reframe
     if args.no_banner:
         cfg["hook_banner"]["enabled"] = False
+    if args.ratio is not None:
+        cfg.setdefault("output_resolution", {})["ratio"] = args.ratio
+    if args.upscale_4k:
+        cfg.setdefault("upscale", {})["enabled"] = True
+
+    ratio_map = {
+        "9:16": (1080, 1920),
+        "4:5": (1080, 1350),
+        "1:1": (1080, 1080),
+        "16:9": (1920, 1080),
+    }
+    res_cfg = cfg.setdefault("output_resolution", {})
+    ratio = str(res_cfg.get("ratio", "16:9"))
+    bw, bh = ratio_map.get(ratio, (1920, 1080))
+    if cfg.get("upscale", {}).get("enabled", False):
+        bw *= 2
+        bh *= 2
+    res_cfg["width"] = bw
+    res_cfg["height"] = bh
+    print(f"[config] Ratio: {ratio} | Output: {bw}x{bh}" + (" (smart 4K)" if cfg.get("upscale", {}).get("enabled") else ""))
 
     if args.url and not args.daily:
         out = process_url(args.url, cfg, force=args.force)

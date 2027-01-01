@@ -1,9 +1,16 @@
 {
   "project_name": "Yt_Clipping",
   "output_resolution": {
-    "width": 1080,
-    "height": 1920,
+    "ratio": "16:9",
+    "width": 1920,
+    "height": 1080,
     "fps": 30
+  },
+  "upscale": {
+    "enabled": false,
+    "mode": "smart_4k",
+    "denoise": true,
+    "sharpness": 0.75
   },
   "download": {
     "max_height": 1080,

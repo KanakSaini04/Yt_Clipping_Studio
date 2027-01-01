@@ -347,12 +347,20 @@ class Database:
         self.db_path = Path(db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
 
-    def connect(self) -> sqlite3.Connection:
+    @contextlib.contextmanager
+    def connect(self) -> Iterator[sqlite3.Connection]:
         conn = sqlite3.connect(str(self.db_path), timeout=30.0)
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA journal_mode=WAL;")
         conn.execute("PRAGMA foreign_keys=ON;")
-        return conn
+        try:
+            yield conn
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
 
     def initialize(self) -> int:
         """Create/migrate schema and return active schema version."""
@@ -442,8 +450,11 @@ class Database:
         dest = Path(destination_path)
         dest.parent.mkdir(parents=True, exist_ok=True)
         with self.connect() as src_conn:
-            with sqlite3.connect(str(dest)) as dst_conn:
+            dst_conn = sqlite3.connect(str(dest))
+            try:
                 src_conn.backup(dst_conn)
+            finally:
+                dst_conn.close()
         return dest
 
 
